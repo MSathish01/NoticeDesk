@@ -1,0 +1,92 @@
+[
+  {
+    "id": "asmt-10-scrutiny",
+    "source": "CGST Rules 2017 & CGST Act 2017",
+    "section": "Section 61 read with Rule 99",
+    "form": "Form GST ASMT-10",
+    "title": "Scrutiny of returns and notice of discrepancies",
+    "url": "https://cbic-gst.gov.in/cbec-portal-ui/rules",
+    "deadline_days": 30,
+    "summary": "Where any return furnished by a registered person is selected for scrutiny, the proper officer scrutinizes it and informs discrepancies in Form GST ASMT-10. The taxpayer must accept or explain discrepancies within 30 days in Form GST ASMT-11."
+  },
+  {
+    "id": "rule-88c-drc01b-liability-mismatch",
+    "source": "CGST Rules 2017",
+    "section": "Rule 88C",
+    "form": "Form GST DRC-01B",
+    "title": "Manner of dealing with difference in liability reported in GSTR-1 and GSTR-3B",
+    "url": "https://tutorial.gst.gov.in/userguide/returns/Manual_Return_Compliance_Liability.htm",
+    "deadline_days": 7,
+    "summary": "When tax liability declared in Form GSTR-1 / IFF exceeds tax paid in Form GSTR-3B by specified percentage and amount, Part A of Form GST DRC-01B is intimated electronically. Taxpayer must pay differential tax via DRC-03 or explain reasons in Part B within 7 days."
+  },
+  {
+    "id": "rule-88d-drc01c-itc-mismatch",
+    "source": "CGST Rules 2017",
+    "section": "Rule 88D",
+    "form": "Form GST DRC-01C",
+    "title": "Manner of dealing with difference in input tax credit between GSTR-2B and GSTR-3B",
+    "url": "https://tutorial.gst.gov.in/userguide/returns/Manual_Return_Compliance_ITC.htm",
+    "deadline_days": 7,
+    "summary": "When input tax credit availed in Form GSTR-3B exceeds available credit generated in Form GSTR-2B by a specified threshold, an intimation in Part A of Form GST DRC-01C is issued. Taxpayer has 7 days to pay equivalent differential credit via DRC-03 or furnish reasons in Part B."
+  },
+  {
+    "id": "section-73-drc01a-determination",
+    "source": "CGST Act 2017 & CGST Rules 2017",
+    "section": "Section 73 read with Rule 142(1A)",
+    "form": "Form GST DRC-01A",
+    "title": "Intimation of tax ascertained as being payable before show cause notice",
+    "url": "https://cbic-gst.gov.in/cbec-portal-ui/act",
+    "deadline_days": 30,
+    "summary": "Pre-SCN intimation of tax short paid or unpaid without fraudulent intent under Section 73. Issued in Part A of Form GST DRC-01A. Taxpayer may accept liability or make submission in Part B before a formal Show Cause Notice (DRC-01) is issued."
+  },
+  {
+    "id": "section-73-drc01-show-cause",
+    "source": "CGST Act 2017 & CGST Rules 2017",
+    "section": "Section 73 read with Rule 142(1)",
+    "form": "Form GST DRC-01",
+    "title": "Show Cause Notice for demand of tax not paid or short paid",
+    "url": "https://cbic-gst.gov.in/cbec-portal-ui/act",
+    "deadline_days": 30,
+    "summary": "Formal Show Cause Notice under Section 73 for non-fraudulent short payment, wrongful refund, or erroneous ITC availed. A summary is served electronically in Form GST DRC-01. Response must be filed within 30 days."
+  },
+  {
+    "id": "section-46-gstr3a-defaulter",
+    "source": "CGST Act 2017 & CGST Rules 2017",
+    "section": "Section 46 read with Rule 68",
+    "form": "Form GST GSTR-3A",
+    "title": "Notice to return defaulter for not filing returns",
+    "url": "https://cbic-gst.gov.in/cbec-portal-ui/act",
+    "deadline_days": 15,
+    "summary": "Notice issued under Section 46 to a registered person who fails to furnish returns under Section 39 (GSTR-3B) or Section 44 (GSTR-9). The taxpayer is required to file the return within 15 days, failing which tax is assessed under Section 62 (best judgment)."
+  },
+  {
+    "id": "section-29-reg17-cancellation",
+    "source": "CGST Act 2017 & CGST Rules 2017",
+    "section": "Section 29 read with Rule 22(1)",
+    "form": "Form GST REG-17",
+    "title": "Show cause notice for cancellation of registration",
+    "url": "https://cbic-gst.gov.in/cbec-portal-ui/rules",
+    "deadline_days": 7,
+    "summary": "Show cause notice issued by the proper officer when the taxpayer fails to file returns continuously (e.g. 6 months for regular or 3 consecutive quarters for composition), conducts no business from declared place, or obtains registration by fraud. Reply required within 7 working days in Form GST REG-18."
+  },
+  {
+    "id": "section-16-itc-conditions",
+    "source": "CGST Act 2017",
+    "section": "Section 16",
+    "form": "Statutory Eligibility",
+    "title": "Eligibility and statutory conditions for taking input tax credit",
+    "url": "https://cbic-gst.gov.in/cbec-portal-ui/act",
+    "deadline_days": 30,
+    "summary": "Sets fundamental statutory requirements for ITC: possession of tax invoice/debit note, actual receipt of goods/services, payment of tax by supplier to the Government, and filing of returns. Section 16(4) specifies statutory cutoff date (30th November following the end of financial year) after which ITC cannot be availed."
+  },
+  {
+    "id": "rule-142b-drc01d-recovery",
+    "source": "CGST Rules 2017",
+    "section": "Rule 142B read with Section 79",
+    "form": "Form GST DRC-01D",
+    "title": "Intimation for recovery of amounts declared in returns but unpaid",
+    "url": "https://cbic-gst.gov.in/cbec-portal-ui/rules",
+    "deadline_days": 7,
+    "summary": "Intimation issued under Rule 142B where tax payable in terms of GSTR-1 or difference under Rule 88C/88D remains unpaid. Gives the taxpayer 7 days to pay or explain before coercive recovery actions under Section 79 (e.g., bank attachment) are initiated."
+  }
+]
