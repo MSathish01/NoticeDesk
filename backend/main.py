@@ -106,29 +106,47 @@ def analyze_notice(request: NoticeAnalysisRequest):
     matched_sources = kb.search(notice_text, top_k=4)
     retrieved_contexts = [f"{s.get('section', '')}: {s.get('summary', '')}" for s in matched_sources]
 
-    # ATTEMPT 1: REAL LLM INVOCATION (if API key is present)
-    llm_output = call_llm_for_analysis(notice_text, matched_sources, language=request.language)
-    if llm_output:
+    # ATTEMPT 1: REAL LLM INVOCATION (if API key is present) with 1 retry on citation failure
+    retry_note = ""
+    for attempt in range(2):
+        llm_output = call_llm_for_analysis(
+            notice_text,
+            matched_sources,
+            language=request.language,
+            strict_retry_note=retry_note
+        )
+        if not llm_output:
+            break
         try:
-            # Parse statutory citations returned by LLM
             citations_raw = llm_output.get("citations", [])
             citations_list = [CitationItem(**c) for c in citations_raw]
 
-            # In-pipeline deterministic citation check
+            # Skip citation requirement if LLM explicitly escalated an out-of-scope / ambiguous query
+            llm_escalated = bool(llm_output.get("escalate_to_ca", False))
             passed, valid_cits, dropped = verify_citations(citations_list, retrieved_contexts)
 
-            deadline_data = llm_output.get("statutory_deadline", {})
+            if not llm_escalated and not passed and attempt == 0:
+                retry_note = (
+                    f"Previous attempt cited ungrounded sections ({dropped}) or lacked valid citations. "
+                    "Cite ONLY exact section_or_rule strings present in the VERIFIED CBIC SOURCES."
+                )
+                continue
+
+            deadline_data = llm_output.get("statutory_deadline") or {}
+            days_rem = deadline_data.get("days_remaining")
+            if days_rem is None:
+                days_rem = 30
             statutory_deadline = StatutoryDeadline(
                 date=deadline_data.get("date"),
-                days_remaining=deadline_data.get("days_remaining", 30),
-                urgency=deadline_data.get("urgency", "medium")
+                days_remaining=days_rem,
+                urgency=deadline_data.get("urgency") or ("high" if days_rem <= 7 else "medium")
             )
 
-            # If the LLM hallucinated ungrounded section numbers, force escalation
-            escalate = llm_output.get("escalate_to_ca", False) or not passed
+            # If citation check still fails on retry, force safe CA escalation
+            escalate = llm_escalated or not passed
             escalation_reason = llm_output.get("escalation_reason")
-            if not passed and not escalation_reason:
-                escalation_reason = f"Citations failed verification against official sources: {dropped}"
+            if not passed and not llm_escalated and not escalation_reason:
+                escalation_reason = f"Citations failed verification against official CBIC sources: {dropped}"
 
             return NoticeAnalysisResponse(
                 case_id=f"ND-{uuid.uuid4().hex[:6].upper()}",
@@ -140,15 +158,18 @@ def analyze_notice(request: NoticeAnalysisRequest):
                 required_documents=llm_output.get("required_documents", []),
                 draft_reply=llm_output.get("draft_reply", ""),
                 citations=valid_cits,
-                confidence_score=llm_output.get("confidence_score", 0.90) if passed else 0.40,
+                confidence_score=llm_output.get("confidence_score", 0.90) if (passed and not escalate) else 0.35,
                 escalate_to_ca=escalate,
                 escalation_reason=escalation_reason,
                 language=request.language
             )
         except Exception as parse_err:
-            print(f"Error parsing LLM response: {parse_err}. Proceeding to verified rule fallback.")
+            print(f"Error parsing LLM response (attempt {attempt + 1}): {parse_err}.")
+            if attempt == 1:
+                break
 
     # ATTEMPT 2: VERIFIED GROUNDED RULE-BASED FALLBACK (Offline mode or missing key)
+    is_drc01d = "drc-01d" in lower_text or "rule 142b" in lower_text or "section 79" in lower_text
     is_drc01c = "drc-01c" in lower_text or "rule 88d" in lower_text or "gstr-2b" in lower_text or "excess itc" in lower_text
     is_drc01b = "drc-01b" in lower_text or "rule 88c" in lower_text or "liability mismatch" in lower_text
     is_asmt10 = "asmt-10" in lower_text or "asmt 10" in lower_text or "section 61" in lower_text or "scrutiny" in lower_text
@@ -157,7 +178,30 @@ def analyze_notice(request: NoticeAnalysisRequest):
 
     lang = request.language
 
-    if is_drc01c:
+    if is_drc01d:
+        primary_source = next((s for s in matched_sources if "142B" in s["section"]), matched_sources[0])
+        notice_type = "Form GST DRC-01D · Rule 142B"
+        verdict = "Pre-recovery intimation for unpaid self-assessed tax or return differences under Section 79."
+        deadline_days = 7
+        summary = "An amount recoverable under Section 79 remains unpaid. Under Rule 142B, you have 7 days to pay the dues with interest or submit a representation before coercive recovery (like bank attachment) begins."
+        steps = [
+            "Verify the recoverable amount in Part II of your Electronic Liability Register (PMT-01).",
+            "If valid, pay the tax and interest within 7 days via Form GST DRC-03 or cash ledger.",
+            "If disputed or already paid, file a formal representation with payment challans and request a hearing."
+        ]
+        docs = [
+            "Electronic Liability Register (PMT-01) extract",
+            "DRC-03 / PMT-06 payment challans if already paid",
+            "Copy of prior DRC-01B / DRC-01C replies if filed"
+        ]
+        draft_reply = (
+            "To,\nThe Proper Officer,\nGST Division.\n\n"
+            "Sub: Representation against Form GST DRC-01D under Rule 142B.\n\n"
+            "Respected Sir/Madam,\n"
+            "With reference to the intimation in Form GST DRC-01D, we submit that the matter is under reconciliation / has been discharged via DRC-03. "
+            "Copies of the relevant challans and return filings are enclosed. We kindly request you to refrain from coercive recovery under Section 79 and grant a personal hearing under Section 75(4)."
+        )
+    elif is_drc01c:
         primary_source = next((s for s in matched_sources if "88D" in s["section"]), matched_sources[0])
         notice_type = "Form GST DRC-01C (Part A) · Rule 88D"
         verdict = TRANSLATIONS.get(lang, {}).get("drc01c_verdict", "Discrepancy intimation for excess Input Tax Credit claimed in GSTR-3B vs GSTR-2B.")

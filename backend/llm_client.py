@@ -2,10 +2,13 @@ import os
 import json
 import logging
 import requests
+from pathlib import Path
 from typing import Dict, Any, List, Optional
 from dotenv import load_dotenv
 
+# Load .env from both project root and backend/ directory
 load_dotenv()
+load_dotenv(Path(__file__).parent / ".env")
 
 logger = logging.getLogger("NoticeDeskLLM")
 
@@ -14,7 +17,6 @@ GEMINI_MODELS = [
     "gemini-3.1-flash-lite",
     "gemini-3.5-flash-lite",
     "gemini-flash-lite-latest",
-    "gemini-3.8-flash",
     "gemini-pro-latest"
 ]
 
@@ -22,10 +24,11 @@ GEMINI_MODELS = [
 def call_llm_for_analysis(
     notice_text: str,
     retrieved_contexts: List[Dict[str, Any]],
-    language: str = "en"
+    language: str = "en",
+    strict_retry_note: str = ""
 ) -> Optional[Dict[str, Any]]:
     """
-    Calls a real LLM API (Gemini via REST / SDK or OpenAI) with grounded RAG context.
+    Calls a real LLM API (Gemini via REST or OpenAI) with grounded RAG context.
     Returns structured JSON matching the NoticeAnalysisResponse schema, or None if no API key is configured.
     """
     gemini_key = os.environ.get("GEMINI_API_KEY")
@@ -54,8 +57,8 @@ def call_llm_for_analysis(
         "   - Rule 88C intimates GSTR-1 vs GSTR-3B liability mismatch in Form GST DRC-01B.\n"
         "   - Rule 88D intimates GSTR-2B vs GSTR-3B ITC mismatch in Form GST DRC-01C.\n"
         "   - Rule 142B intimates Section 79 recovery in Form GST DRC-01D if earlier intimations are unaddressed.\n"
-        "   - If the user query is outside GST (e.g. personal Income Tax, TDS salary, passport, municipal property tax), set 'escalate_to_ca': true.\n"
-        "   - If a specific calendar date or deadline is stated in the user notice, extract it for 'statutory_deadline.date'.\n"
+        "   - If the user query is outside GST (e.g. personal Income Tax, TDS salary, passport, municipal property tax, business loan), set 'escalate_to_ca': true and leave 'citations' empty.\n"
+        "   - If a specific calendar date or deadline is stated in the user notice, extract it for 'statutory_deadline.date' (YYYY-MM-DD).\n"
         "2. OUTPUT FORMAT: Return ONLY valid JSON with keys:\n"
         "   - verdict: 1-line clear verdict in the requested language\n"
         "   - notice_type: Formal name of the notice (e.g. Form GST DRC-01C, Form GST ASMT-10)\n"
@@ -72,9 +75,12 @@ def call_llm_for_analysis(
         f"Target language: {language} ('ta' = Tamil, 'hi' = Hindi, 'en' = English)."
     )
 
+    if strict_retry_note:
+        system_prompt += f"\n\nRETRY CORRECTION REQUIRED: {strict_retry_note}"
+
     user_prompt = f"VERIFIED CBIC SOURCES:\n{context_str}\n\nUSER'S GST NOTICE:\n{notice_text}"
 
-    # Try Gemini API via REST (robust, fast, avoids SDK version deprecation issues)
+    # Try Gemini API via REST
     if gemini_key:
         for model_name in GEMINI_MODELS:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_key}"
@@ -88,18 +94,20 @@ def call_llm_for_analysis(
                     }
                 ],
                 "generationConfig": {
-                    "responseMimeType": "application/json"
+                    "responseMimeType": "application/json",
+                    "temperature": 0.1
                 }
             }
 
             try:
-                response = requests.post(url, headers=headers, json=payload, timeout=15)
+                response = requests.post(url, headers=headers, json=payload, timeout=20)
                 if response.status_code == 200:
                     data = response.json()
                     candidates = data.get("candidates", [])
                     if candidates:
                         text_content = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
                         parsed = json.loads(text_content)
+                        parsed["_model_used"] = model_name
                         logger.info(f"Successfully generated grounded response using {model_name}")
                         return parsed
                 elif response.status_code == 429:
@@ -119,12 +127,14 @@ def call_llm_for_analysis(
             response = client.chat.completions.create(
                 model="gpt-4o-mini",
                 response_format={"type": "json_object"},
+                temperature=0.1,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
                 ]
             )
             parsed = json.loads(response.choices[0].message.content)
+            parsed["_model_used"] = "gpt-4o-mini"
             logger.info("Successfully analyzed notice via live OpenAI API")
             return parsed
         except Exception as e:
